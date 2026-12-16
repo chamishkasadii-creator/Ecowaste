@@ -1,0 +1,237 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoWaste - Waste Request Service</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:linear-gradient(120deg,#064e3b,#16a34a);color:white;padding:35px;text-align:center}
+.container{max-width:1200px;margin:25px auto;padding:15px}
+.dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.card{background:white;padding:25px;border-radius:15px;box-shadow:0 5px 20px #00000010;margin-bottom:20px}
+input,select{width:100%;padding:13px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+button{border:0;padding:11px 18px;border-radius:7px;color:white;background:#16a34a;cursor:pointer;margin:4px}
+button:hover{opacity:.85}
+.edit{background:#f59e0b}
+.delete{background:#dc2626}
+.cancel{background:#64748b}
+table{width:100%;border-collapse:collapse}
+th,td{padding:13px;text-align:left;border-bottom:1px solid #e2e8f0}
+th{background:#064e3b;color:white}
+.table-wrap{overflow-x:auto}
+a{color:white;text-decoration:none;margin:10px}
+h2{margin-top:0}
+</style>
+</head>
+<body>
+
+<header>
+<h1>EcoWaste</h1>
+<p>Smart Waste Collection System</p>
+<h2>Waste Request Dashboard</h2>
+<a href="http://localhost:8081">Customer Service</a>
+</header>
+
+<div class="container">
+
+<div class="dashboard">
+<div class="card">Total Requests<h2 id="total">0</h2></div>
+<div class="card">Pending<h2 id="pending">0</h2></div>
+<div class="card">Scheduled<h2 id="scheduled">0</h2></div>
+<div class="card">Completed<h2 id="completed">0</h2></div>
+</div>
+
+<div class="card">
+<h2>Create Waste Request</h2>
+<form id="requestForm">
+<input type="hidden" id="requestId">
+<input type="number" id="customerId" placeholder="Customer ID" min="1" required>
+<input id="customerName" placeholder="Customer Name" required>
+
+<select id="wasteType" required>
+<option value="">Select Waste Type</option>
+<option>Plastic</option>
+<option>Organic</option>
+<option>Paper</option>
+<option>Electronic</option>
+<option>General Waste</option>
+</select>
+
+<input id="address" placeholder="Collection Address" required>
+<label for="collectionDate">Collection Date</label>
+<input type="date" id="collectionDate" required>
+
+<select id="status">
+<option>Pending</option>
+<option>Scheduled</option>
+<option>Completed</option>
+</select>
+
+<button type="submit">Save Request</button>
+<button type="button" class="cancel" onclick="resetForm()">Cancel</button>
+</form>
+<p id="message"></p>
+</div>
+
+<div class="card">
+<h2>Waste Request List</h2>
+<input id="search" placeholder="Search requests..." oninput="render()">
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Customer ID</th>
+<th>Customer</th>
+<th>Waste Type</th>
+<th>Address</th>
+<th>Date</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="requestTable"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<script>
+const API = "/requests";
+const el = id => document.getElementById(id);
+let requests = [];
+
+function message(text,error=false){
+    el("message").textContent=text;
+    el("message").style.color=error?"red":"green";
+}
+
+async function loadRequests(){
+    try{
+        const response=await fetch(API);
+        if(!response.ok) throw new Error();
+        requests=await response.json();
+
+        el("total").textContent=requests.length;
+        el("pending").textContent=requests.filter(r=>r.status==="Pending").length;
+        el("scheduled").textContent=requests.filter(r=>r.status==="Scheduled").length;
+        el("completed").textContent=requests.filter(r=>r.status==="Completed").length;
+
+        render();
+    }catch(e){
+        message("Unable to load requests",true);
+    }
+}
+
+function render(){
+    const table=el("requestTable");
+    const search=el("search").value.toLowerCase();
+    table.replaceChildren();
+
+    requests.filter(r=>JSON.stringify(r).toLowerCase().includes(search))
+    .forEach(r=>{
+        const row=table.insertRow();
+
+        [r.id,r.customerId,r.customerName,r.wasteType,
+        r.address,r.collectionDate,r.status].forEach(value=>{
+            row.insertCell().textContent=value??"";
+        });
+
+        const actions=row.insertCell();
+
+        const edit=document.createElement("button");
+        edit.textContent="Edit";
+        edit.className="edit";
+        edit.onclick=()=>editRequest(r.id);
+
+        const del=document.createElement("button");
+        del.textContent="Delete";
+        del.className="delete";
+        del.onclick=()=>deleteRequest(r.id);
+
+        actions.append(edit,del);
+    });
+}
+
+el("requestForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+
+    const id=el("requestId").value;
+
+    const request={
+        customerId:Number(el("customerId").value),
+        customerName:el("customerName").value,
+        wasteType:el("wasteType").value,
+        address:el("address").value,
+        collectionDate:el("collectionDate").value,
+        status:el("status").value
+    };
+
+    try{
+        const response=await fetch(id?API+"/"+id:API,{
+            method:id?"PUT":"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify(request)
+        });
+
+        if(!response.ok) throw new Error();
+
+        resetForm();
+        message("Request saved successfully!");
+        await loadRequests();
+    }catch(e){
+        message("Unable to save request",true);
+    }
+});
+
+function editRequest(id){
+    const r=requests.find(item=>item.id===id);
+    if(!r)return;
+
+    el("requestId").value=r.id;
+
+    ["customerId","customerName","wasteType","address",
+    "collectionDate","status"].forEach(key=>{
+        el(key).value=r[key]??"";
+    });
+
+    el("requestForm").scrollIntoView({behavior:"smooth"});
+}
+
+async function deleteRequest(id){
+    if(!confirm("Delete this waste request?"))return;
+
+    try{
+        const response=await fetch(API+"/"+id,{method:"DELETE"});
+        if(!response.ok)throw new Error();
+        resetForm();
+        message("Request deleted successfully!");
+        await loadRequests();
+    }catch(e){
+        message("Unable to delete request",true);
+    }
+}
+
+function resetForm(){
+    el("requestForm").reset();
+    el("requestId").value="";
+}
+
+loadRequests();
+</script>
+
+<a id="eco-home-button"
+   href="http://localhost:8081/dashboard.html"
+   style="position:fixed;bottom:20px;right:20px;
+   background:#15803d;color:white;padding:14px 22px;
+   border-radius:10px;text-decoration:none;
+   font-family:Arial,sans-serif;font-weight:bold;
+   box-shadow:0 4px 15px rgba(0,0,0,0.2);
+   z-index:9999;">
+   &#8962; Back to Dashboard
+</a>
+</body>
+</html>
+

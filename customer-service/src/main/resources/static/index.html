@@ -1,0 +1,573 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Management System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #0f172a;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px #00000010;
+            overflow-x: auto;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            background: #2563eb;
+            margin: 4px;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .edit {
+            background: #f59e0b;
+        }
+
+        .delete {
+            background: #dc2626;
+        }
+
+        .cancel {
+            background: #64748b;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #0f172a;
+            color: white;
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        #message {
+            margin-top: 15px;
+        }
+        body {
+            background: #f1f5f9;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0f172a, #2563eb);
+            padding: 40px 20px;
+            color: white;
+        }
+
+        header h1 {
+            font-size: 32px;
+            letter-spacing: 1px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+        }
+
+        .card h2 {
+            color: #0f172a;
+        }
+
+        input {
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+        }
+
+        button {
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.85;
+            transform: translateY(-2px);
+        }
+
+        th {
+            background: #1e293b;
+            color: white;
+        }
+
+        tr:hover {
+            background: #eff6ff;
+        }@media (max-width: 768px) {
+
+            header {
+                padding: 25px 15px;
+            }
+
+            header h1 {
+                font-size: 24px;
+            }
+
+            .container {
+                width: 95%;
+                padding: 10px;
+                box-sizing: border-box;
+            }
+
+            .card {
+                padding: 15px;
+                overflow-x: auto;
+            }
+
+            input {
+                width: 100%;
+                box-sizing: border-box;
+            }
+
+            table {
+                min-width: 600px;
+            }
+
+            button {
+                margin-bottom: 5px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Customer Management System</h1>
+    <p>Customer Service Dashboard</p>
+    <button onclick="logout()" style="background:#dc2626;color:white;padding:10px 20px;border:0;border-radius:8px;cursor:pointer;">
+        Logout
+    </button>
+</header>
+
+<div class="container">
+
+    <div style="display: grid;
+     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+     gap: 15px;">
+
+        <div class="card">
+            <h3>Total Customers</h3>
+            <h1 id="total">0</h1>
+        </div>
+
+        <div class="card">
+            <h3>Database</h3>
+            <h2>H2</h2>
+        </div>
+
+        <div class="card">
+            <h3>Customer Search</h3>
+            <h2>Available</h2>
+        </div>
+
+        <div class="card">
+            <h3>Data Export</h3>
+            <h2>CSV</h2>
+        </div>
+
+    </div>
+
+
+    <div class="card">
+        <h2 id="formTitle">Add Customer</h2>
+
+        <form id="customerForm">
+
+            <input type="hidden" id="customerId">
+
+            <input type="text" id="name"
+                   placeholder="Customer Name" required>
+
+            <input type="email" id="email"
+                   placeholder="Email Address" required>
+
+            <input type="tel" id="phone"
+                   placeholder="Phone Number" required>
+
+            <input type="text" id="address"
+                   placeholder="Address" required>
+
+            <button type="submit" id="saveButton">
+                Save Customer
+            </button>
+
+            <button type="button" class="cancel"
+                    onclick="resetForm()">
+                Cancel
+            </button>
+
+        </form>
+
+        <p id="message"></p>
+    </div>
+
+    <div class="card">
+        <h2>Customer List</h2>
+        <button type="button"
+                onclick="exportCSV()"
+                style="background: #16a34a; color: white; margin-bottom: 15px;">
+            Export CSV
+        </button>
+        <input type="text" id="searchInput"
+               placeholder="Search customers..."
+               oninput="searchCustomers()"
+               style="margin-bottom: 15px;">
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Address</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+
+            <tbody id="customerTable"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+
+    const API = "/customers";
+    async function csrfFetch(url, options = {}) {
+        const response = await fetch("/customers/csrf");
+
+        if (!response.ok) {
+            throw new Error("Unable to get CSRF token");
+        }
+
+        const csrf = await response.json();
+        const headers = new Headers(options.headers || {});
+        headers.set(csrf.headerName, csrf.token);
+
+        return fetch(url, { ...options, headers });
+    }
+    function showMessage(message, error = false) {
+        const element = document.getElementById("message");
+        element.textContent = message;
+        element.style.color = error ? "red" : "green";
+    }
+
+    async function loadCustomers() {
+
+        try {
+            const response = await fetch(API);
+
+            if (!response.ok) {
+                throw new Error("Unable to load customers");
+            }
+
+            const customers = await response.json();
+
+            const table = document.getElementById("customerTable");
+            table.replaceChildren();
+
+            document.getElementById("total").textContent =
+                customers.length;
+
+            customers.forEach(customer => {
+
+                const row = table.insertRow();
+
+                [
+                    customer.id,
+                    customer.name,
+                    customer.email,
+                    customer.phone,
+                    customer.address
+                ].forEach(value => {
+                    row.insertCell().textContent = value ?? "";
+                });
+
+                const actions = row.insertCell();
+
+                const editButton = document.createElement("button");
+                editButton.textContent = "Edit";
+                editButton.className = "edit";
+                editButton.onclick = () => editCustomer(customer);
+
+                const deleteButton = document.createElement("button");
+                deleteButton.textContent = "Delete";
+                deleteButton.className = "delete";
+                deleteButton.onclick = () => deleteCustomer(customer.id);
+
+                actions.append(editButton, deleteButton);
+            });
+
+        } catch (error) {
+            showMessage(error.message, true);
+        }
+    }
+
+    document.getElementById("customerForm")
+        .addEventListener("submit", async function (event) {
+
+            event.preventDefault();
+
+            const id = document.getElementById("customerId").value;
+
+            const customer = {
+                name: document.getElementById("name").value,
+                email: document.getElementById("email").value,
+                phone: document.getElementById("phone").value,
+                address: document.getElementById("address").value
+            };
+
+            try {
+
+                const response = await csrfFetch(
+                    id ? API + "/" + id : API,
+                    {
+                        method: id ? "PUT" : "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(customer)
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Unable to save customer");
+                }
+
+                resetForm();
+
+                showMessage(
+                    id ? "Customer updated successfully!"
+                        : "Customer added successfully!"
+                );
+
+                await loadCustomers();
+
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        });
+
+    function editCustomer(customer) {
+
+        document.getElementById("customerId").value = customer.id;
+        document.getElementById("name").value = customer.name;
+        document.getElementById("email").value = customer.email;
+        document.getElementById("phone").value = customer.phone;
+        document.getElementById("address").value = customer.address;
+
+        document.getElementById("formTitle").textContent =
+            "Edit Customer";
+
+        document.getElementById("saveButton").textContent =
+            "Update Customer";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function deleteCustomer(id) {
+
+        if (!confirm("Are you sure you want to delete this customer?")) {
+            return;
+        }
+
+        try {
+
+            const response = await csrfFetch(API + "/" + id, {
+                method: "DELETE"
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to delete customer");
+            }
+
+            if (document.getElementById("customerId").value === String(id)) {
+                resetForm();
+            }
+
+            showMessage("Customer deleted successfully!");
+
+            await loadCustomers();
+
+        } catch (error) {
+            showMessage(error.message, true);
+        }
+    }
+
+    function resetForm() {
+
+        document.getElementById("customerForm").reset();
+        document.getElementById("customerId").value = "";
+
+        document.getElementById("formTitle").textContent =
+            "Add Customer";
+
+        document.getElementById("saveButton").textContent =
+            "Save Customer";
+
+        showMessage("");
+    }
+
+    loadCustomers();
+    function searchCustomers() {
+        const search = document.getElementById("searchInput")
+            .value.toLowerCase();
+
+        const rows = document.querySelectorAll("table tbody tr");
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+
+            row.style.display = text.includes(search)
+                ? "" : "none";
+        });
+    }
+    async function exportCSV() {
+        try {
+            const response = await fetch("/customers");
+
+            if (!response.ok) {
+                throw new Error("Export failed");
+            }
+
+            const customers = await response.json();
+
+            const escapeCSV = value => {
+                let text = String(value ?? "");
+
+                if (/^[=+\-@\t\r\n]/.test(text)) {
+                    text = "'" + text;
+                }
+
+                return '"' + text.replace(/"/g, '""') + '"';
+            };
+
+            const rows = [
+                ["ID", "Name", "Email", "Phone", "Address"],
+                ...customers.map(c => [
+                    c.id,
+                    c.name,
+                    c.email,
+                    c.phone,
+                    c.address
+                ])
+            ];
+
+            const csv = rows.map(row =>
+                row.map(escapeCSV).join(",")
+            ).join("\r\n");
+
+            const blob = new Blob(["\uFEFF", csv], {
+                type: "text/csv;charset=utf-8;"
+            });
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            link.href = url;
+            link.download = "customers.csv";
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        } catch (error) {
+            alert("Unable to export customers.");
+        }
+    }
+    async function logout() {
+        const response = await csrfFetch("/logout", {
+            method: "POST"
+        });
+
+        if (response.ok) {
+            window.location.href = "/login?logout";
+        } else {
+            alert("Logout failed");
+        }
+    }
+</script>
+
+<a id="eco-home-button"
+   href="http://localhost:8081/dashboard.html"
+   style="position:fixed;bottom:20px;right:20px;
+   background:#15803d;color:white;padding:14px 22px;
+   border-radius:10px;text-decoration:none;
+   font-family:Arial,sans-serif;font-weight:bold;
+   box-shadow:0 4px 15px rgba(0,0,0,0.2);
+   z-index:9999;">
+   &#8962; Back to Dashboard
+</a>
+</body>
+</html>

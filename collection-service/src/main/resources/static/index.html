@@ -1,0 +1,239 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoWaste - Collection Service</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f7;font-family:Arial,sans-serif;color:#172033}
+header{background:linear-gradient(120deg,#312e81,#7c3aed);color:white;text-align:center;padding:35px}
+.container{max-width:1200px;margin:auto;padding:20px}
+.dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px}
+.card,.panel{background:white;padding:25px;border-radius:16px;box-shadow:0 5px 20px #0000000d;margin-bottom:20px}
+.card h2{font-size:32px;margin-bottom:0}
+input,select{width:100%;padding:14px;border:1px solid #ddd;border-radius:8px;margin-bottom:14px;font-size:15px}
+button{border:0;padding:12px 18px;border-radius:7px;color:white;cursor:pointer;margin:3px}
+.save{background:#7c3aed}
+.cancel{background:#64748b}
+.edit{background:#f59e0b}
+.delete{background:#dc2626}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th{background:#312e81;color:white;text-align:left}
+td,th{padding:13px;border-bottom:1px solid #ddd}
+#message{margin-top:15px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>EcoWaste Collection Service</h1>
+<p>Collection Scheduling & Vehicle Management</p>
+</header>
+
+<div class="container">
+
+<div class="dashboard">
+<div class="card">Total Collections<h2 id="total">0</h2></div>
+<div class="card">Scheduled<h2 id="scheduled">0</h2></div>
+<div class="card">In Progress<h2 id="progress">0</h2></div>
+<div class="card">Completed<h2 id="completed">0</h2></div>
+</div>
+
+<div class="panel">
+<h2>Schedule Collection</h2>
+
+<form id="form">
+<input type="hidden" id="taskId">
+<input type="number" id="requestId" placeholder="Waste Request ID" min="1" required>
+<input id="vehicleNumber" placeholder="Vehicle Number" required>
+<input id="driverName" placeholder="Driver Name" required>
+<label>Collection Date</label>
+<input type="date" id="collectionDate" required>
+
+<select id="status">
+<option>Scheduled</option>
+<option>In Progress</option>
+<option>Completed</option>
+<option>Cancelled</option>
+</select>
+
+<button class="save" type="submit">Save Collection</button>
+<button class="cancel" type="button" onclick="resetForm()">Cancel</button>
+</form>
+
+<div id="message"></div>
+</div>
+
+<div class="panel">
+<h2>Collection List</h2>
+<input id="search" placeholder="Search collections..." oninput="render()">
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Request ID</th>
+<th>Customer</th>
+<th>Address</th>
+<th>Vehicle</th>
+<th>Driver</th>
+<th>Date</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = "/collections";
+let tasks = [];
+
+function message(text,error=false){
+    $("message").textContent=text;
+    $("message").style.color=error?"red":"green";
+}
+
+async function load(){
+    try{
+        const response=await fetch(API);
+        if(!response.ok) throw new Error();
+        tasks=await response.json();
+
+        $("total").textContent=tasks.length;
+        $("scheduled").textContent=tasks.filter(t=>t.status==="Scheduled").length;
+        $("progress").textContent=tasks.filter(t=>t.status==="In Progress").length;
+        $("completed").textContent=tasks.filter(t=>t.status==="Completed").length;
+
+        render();
+    }catch(e){
+        message("Unable to load collections",true);
+    }
+}
+
+function render(){
+    const query=$("search").value.toLowerCase();
+    const rows=$("rows");
+    rows.replaceChildren();
+
+    tasks.filter(t=>Object.values(t).join(" ").toLowerCase().includes(query))
+    .forEach(t=>{
+        const row=rows.insertRow();
+
+        [t.id,t.requestId,t.customerName,t.address,
+         t.vehicleNumber,t.driverName,t.collectionDate,t.status]
+        .forEach(value=>{
+            row.insertCell().textContent=value??"";
+        });
+
+        const actions=row.insertCell();
+
+        const edit=document.createElement("button");
+        edit.textContent="Edit";
+        edit.className="edit";
+        edit.onclick=()=>editTask(t.id);
+
+        const del=document.createElement("button");
+        del.textContent="Delete";
+        del.className="delete";
+        del.onclick=()=>deleteTask(t.id);
+
+        actions.append(edit,del);
+    });
+}
+
+$("form").addEventListener("submit",async e=>{
+    e.preventDefault();
+
+    const id=$("taskId").value;
+
+    const task={
+        requestId:Number($("requestId").value),
+        vehicleNumber:$("vehicleNumber").value,
+        driverName:$("driverName").value,
+        collectionDate:$("collectionDate").value,
+        status:$("status").value
+    };
+
+    try{
+        const response=await fetch(id?API+"/"+id:API,{
+            method:id?"PUT":"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify(task)
+        });
+
+        if(!response.ok){
+            if(response.status===400)
+                throw new Error("Invalid Waste Request ID");
+            if(response.status===503)
+                throw new Error("Waste Request Service unavailable");
+            throw new Error("Unable to save collection");
+        }
+
+        resetForm();
+        message("Collection saved successfully!");
+        await load();
+
+    }catch(e){
+        message(e.message,true);
+    }
+});
+
+function editTask(id){
+    const t=tasks.find(x=>x.id===id);
+
+    $("taskId").value=t.id;
+    $("requestId").value=t.requestId;
+    $("vehicleNumber").value=t.vehicleNumber;
+    $("driverName").value=t.driverName;
+    $("collectionDate").value=t.collectionDate;
+    $("status").value=t.status;
+
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function deleteTask(id){
+    if(!confirm("Delete this collection?"))return;
+
+    try{
+        const response=await fetch(API+"/"+id,{method:"DELETE"});
+        if(!response.ok)throw new Error();
+
+        resetForm();
+        message("Collection deleted successfully!");
+        await load();
+    }catch(e){
+        message("Unable to delete collection",true);
+    }
+}
+
+function resetForm(){
+    $("form").reset();
+    $("taskId").value="";
+    $("message").textContent="";
+}
+
+load();
+</script>
+<a id="eco-home-button"
+   href="http://localhost:8081/dashboard.html"
+   style="position:fixed;bottom:20px;right:20px;
+   background:#15803d;color:white;padding:14px 22px;
+   border-radius:10px;text-decoration:none;
+   font-family:Arial,sans-serif;font-weight:bold;
+   box-shadow:0 4px 15px rgba(0,0,0,0.2);
+   z-index:9999;">
+   &#8962; Back to Dashboard
+</a>
+</body>
+</html>
+

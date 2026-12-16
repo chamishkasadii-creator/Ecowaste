@@ -1,0 +1,10 @@
+target/
+.idea/
+data/
+*.db
+*.log
+*.bak
+*.backup
+*.iml
+.env
+.env.*

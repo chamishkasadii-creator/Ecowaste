@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoWaste | Main Dashboard</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f0f5f2;
+    color: #17382b;
+}
+
+header {
+    background: #103d2c;
+    color: white;
+    padding: 24px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+header h2 {
+    font-size: 27px;
+}
+
+header span {
+    color: #a7f3d0;
+}
+
+.hero {
+    background: linear-gradient(135deg, #064e3b, #16a34a);
+    color: white;
+    padding: 75px 25px;
+    text-align: center;
+}
+
+.hero h1 {
+    font-size: clamp(30px, 5vw, 48px);
+    margin-bottom: 18px;
+}
+
+.hero p {
+    font-size: 18px;
+    line-height: 1.6;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 45px auto;
+    padding: 0 25px;
+}
+
+.section-title {
+    margin-bottom: 25px;
+    font-size: 26px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 25px;
+}
+
+.card {
+    background: white;
+    padding: 32px;
+    border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.07);
+    border-top: 5px solid #16a34a;
+    transition: 0.3s;
+    display: flex;
+    flex-direction: column;
+}
+
+.card:hover {
+    transform: translateY(-7px);
+}
+
+.icon {
+    font-size: 48px;
+    margin-bottom: 20px;
+}
+
+.card h2 {
+    margin-bottom: 15px;
+    font-size: 23px;
+}
+
+.card p {
+    color: #64748b;
+    line-height: 1.7;
+    margin-bottom: 25px;
+    flex-grow: 1;
+}
+
+.btn {
+    display: block;
+    background: #15803d;
+    color: white;
+    text-decoration: none;
+    padding: 14px;
+    border-radius: 9px;
+    text-align: center;
+    font-weight: bold;
+}
+
+.btn:hover {
+    background: #064e3b;
+}
+
+.info {
+    background: #dcfce7;
+    border: 1px solid #bbf7d0;
+    padding: 25px;
+    margin-top: 35px;
+    border-radius: 12px;
+    line-height: 1.8;
+}
+
+footer {
+    background: #103d2c;
+    color: #d1fae5;
+    text-align: center;
+    padding: 25px;
+    margin-top: 50px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>Eco<span>Waste</span></h2>
+    <span>Management Portal</span>
+</header>
+
+<section class="hero">
+    <h1>Smart Waste Collection System</h1>
+    <p>Manage customers, waste requests and collection operations
+    through one integrated platform.</p>
+</section>
+
+<main class="container"><style>
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(170px,1fr));
+    gap: 18px;
+    margin-bottom: 35px;
+}
+
+.stat-box {
+    background: white;
+    border-radius: 15px;
+    padding: 25px 15px;
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.07);
+    border-bottom: 4px solid #16a34a;
+}
+
+.stat-box h3 {
+    font-size: 15px;
+    color: #64748b;
+}
+
+.stat-box strong {
+    display: block;
+    font-size: 36px;
+    color: #15803d;
+    margin-top: 12px;
+}
+
+.stat-box:hover {
+    transform: translateY(-4px);
+}
+</style>
+
+<section id="eco-live-stats">
+
+<h2 class="section-title">Live System Statistics</h2>
+
+<div class="stats-grid">
+
+<div class="stat-box">
+<h3>Total Customers</h3>
+<strong id="totalCustomers">--</strong>
+</div>
+
+<div class="stat-box">
+<h3>Total Waste Requests</h3>
+<strong id="totalRequests">--</strong>
+</div>
+
+<div class="stat-box">
+<h3>Pending Requests</h3>
+<strong id="pendingRequests">--</strong>
+</div>
+
+<div class="stat-box">
+<h3>Scheduled Collections</h3>
+<strong id="scheduledCollections">--</strong>
+</div>
+
+<div class="stat-box">
+<h3>Completed Collections</h3>
+<strong id="completedCollections">--</strong>
+</div>
+
+</div>
+</section>
+
+<script>
+async function getData(url) {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error("Service unavailable");
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data)) {
+        throw new Error("Invalid response");
+    }
+
+    return data;
+}
+
+function show(id, value) {
+    document.getElementById(id).textContent = value;
+}
+
+async function loadStats() {
+
+    try {
+        const customers = await getData("/customers");
+        show("totalCustomers", customers.length);
+    } catch(e) {
+        show("totalCustomers", "N/A");
+    }
+
+    try {
+        const requests = await getData(
+            "/requests"
+        );
+
+        show("totalRequests", requests.length);
+
+        show("pendingRequests", requests.filter(
+            r => String(r.status).toLowerCase() === "pending"
+        ).length);
+
+    } catch(e) {
+        show("totalRequests", "N/A");
+        show("pendingRequests", "N/A");
+    }
+
+    try {
+        const collections = await getData(
+            "/collections"
+        );
+
+        show("scheduledCollections", collections.filter(
+            c => String(c.status).toLowerCase() === "scheduled"
+        ).length);
+
+        show("completedCollections", collections.filter(
+            c => String(c.status).toLowerCase() === "completed"
+        ).length);
+
+    } catch(e) {
+        show("scheduledCollections", "N/A");
+        show("completedCollections", "N/A");
+    }
+}
+
+loadStats();
+setInterval(loadStats, 10000);
+</script>
+
+    <h2 class="section-title">Management Services</h2>
+
+    <div class="cards">
+
+        <div class="card">
+            <div class="icon">&#128101;</div>
+            <h2>Customer Management</h2>
+            <p>Register customers, manage customer information,
+            search records and export customer data.</p>
+
+            <a class="btn" href="http://localhost:8081/">
+                Open Customer Service
+            </a>
+        </div>
+
+        <div class="card">
+            <div class="icon">&#9851;</div>
+            <h2>Waste Requests</h2>
+            <p>Create waste collection requests, manage waste types
+            and monitor request status.</p>
+
+            <a class="btn" href="http://localhost:8082/">
+                Open Waste Request Service
+            </a>
+        </div>
+
+        <div class="card">
+            <div class="icon">&#128666;</div>
+            <h2>Collection Management</h2>
+            <p>Schedule waste collections, manage collection tasks
+            and synchronize completed requests.</p>
+
+            <a class="btn" href="http://localhost:8083/">
+                Open Collection Service
+            </a>
+        </div>
+
+    </div>
+
+    <div class="info">
+        <h3>Integrated Microservices Architecture</h3><p>API Gateway - Port 8080</p>
+        <p>Customer Service - Port 8081</p>
+        <p>Waste Request Service - Port 8082</p>
+        <p>Collection Service - Port 8083</p>
+        <p>Spring Boot | REST API | Java | H2 Database</p>
+    </div>
+
+</main>
+
+<footer>
+    <p>EcoWaste - Smart Waste Collection System</p>
+    <p>Campus Microservices Project</p>
+</footer>
+
+</body>
+</html>
+
